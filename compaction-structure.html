@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compacted clay structure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm textbook figure, precise, explanatory
+   IDEA: a lab bench view: compaction curve beside a "microscope" cell of the same specimen
+   PICTURE: compaction curve + particle cell with double-layer halos that thicken with moisture
+   COLOUR and TYPE: white, ink, ultramarine accent, water blue; Spectral titles, Inter UI
+   LAYOUT: plot | cell side by side, sliders under, property bars last; stacks below 720px */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5d6070,#a3a6bb);
+  --line:light-dark(#d9dbe3,#2b2e44);--acc:light-dark(#1d2bd8,#8f99ff);--soft:light-dark(#f3f4f8,#161828);
+  --air:light-dark(#f7f3ea,#1c1b22);--water:light-dark(rgba(64,140,230,.30),rgba(90,160,255,.30));
+  --waterEdge:light-dark(rgba(40,110,210,.55),rgba(120,180,255,.55));--clay:light-dark(#5a4636,#c9ab8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px)}
+h1{font:600 clamp(26px,3.4vw,36px)/1.1 Spectral,Georgia,serif;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(14px,2.5vw,28px);align-items:start}
+.fig{position:relative;min-height:340px;aspect-ratio:1.25}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cellbox{display:flex;flex-direction:column;gap:8px}
+#cell{width:100%;aspect-ratio:1;display:block;border-radius:50%;box-shadow:0 0 0 1.5px var(--ink),0 6px 18px rgba(0,0,0,.12)}
+.state{font:600 22px/1.2 Spectral,Georgia,serif;text-align:center}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--mute)}
+.key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+.read div{background:var(--soft);border-radius:8px;padding:6px 8px;text-align:center}
+.read b{display:block;font:600 17px/1.2 Inter;font-variant-numeric:tabular-nums}
+.read span{font-size:13px;color:var(--mute)}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin:22px 0 10px}
+label{display:block;font-weight:500;font-size:15px}
+label output{float:right;font-variant-numeric:tabular-nums;color:var(--acc);font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:-8px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 24px}
+button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+h2{font:600 20px/1.2 Spectral,Georgia,serif;margin:0 0 4px}
+.note{font-size:13px;color:var(--mute);margin:0 0 12px}
+.bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px}
+.bar .t{display:flex;justify-content:space-between;font-size:14px}
+.bar .t span{color:var(--mute);font-size:13px}
+.track{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:var(--acc);border-radius:5px;transition:width .25s}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+@media(max-width:720px){.stage,.controls,.bars{grid-template-columns:minmax(0,1fr)}.cellbox{max-width:360px;margin:0 auto;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How moisture and energy shape a compacted clay</h1>
+  <p class="lede">Move the sliders. The point travels along the compaction curve, and the circle shows a conceptual view of the clay plates in that specimen. The blue halo around each plate is its adsorbed water and diffuse double layer; the pale background is air.</p>
+
+  <div class="stage">
+    <div class="fig" id="plotFig"><svg id="plot" role="img" aria-label="Compaction curves with the current specimen marked"></svg></div>
+    <div class="cellbox">
+      <svg id="cell" viewBox="0 0 320 320" role="img" aria-label="Particle arrangement"></svg>
+      <div class="state" id="state">Flocculated</div>
+      <div class="key"><span><i style="background:var(--clay)"></i>clay plate</span><span><i style="background:var(--water);box-shadow:inset 0 0 0 1px var(--waterEdge)"></i>water / double layer</span><span><i style="background:var(--air);box-shadow:inset 0 0 0 1px var(--line)"></i>air</span></div>
+      <div class="read">
+        <div><b id="rW">–</b><span>w</span></div>
+        <div><b id="rG">–</b><span>γ<sub>d</sub> kN/m³</span></div>
+        <div><b id="rA">–</b><span>air, A</span></div>
+        <div><b id="rS">–</b><span>saturation, S</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <label for="w">Moulding moisture content <output id="wOut"></output></label>
+      <input type="range" id="w" min="9" max="26" step="0.1" value="12">
+      <div class="ends"><span>dry</span><span>wet</span></div>
+    </div>
+    <div>
+      <label for="e">Compaction energy <output id="eOut"></output></label>
+      <input type="range" id="e" min="0" max="1" step="0.01" value="0">
+      <div class="ends"><span>standard</span><span>modified</span></div>
+    </div>
+  </div>
+  <div class="presets" id="presets">
+    <button data-w="12" data-e="0">Dry of optimum</button>
+    <button data-w="17" data-e="0">At optimum</button>
+    <button data-w="21" data-e="0">Wet of optimum</button>
+    <button data-w="12" data-e="1">Same w, modified energy</button>
+  </div>
+
+  <h2>What to expect from this specimen</h2>
+  <p class="note">Qualitative trends for clays compacted on either side of optimum (Section 4.5.1). Bar lengths are relative, not measured values.</p>
+  <div class="bars" id="bars"></div>
+  <p class="note" style="margin-top:18px">Compaction curves are generated from an illustrative model of a lean clay with G<sub>s</sub> = 2.70. Particle view is schematic, based on the findings of Lambe (1958).</p>
+</div>
+
+<script>
+{
+const Gs=2.70, gw=9.81, W0=8, W1=26;
+const zav=w=>Gs*gw/(1+w/100*Gs);
+const sig=x=>1/(1+Math.exp(-x));
+/* illustrative model: optimum lies near a constant-air line; dry side parabolic; wet side tends to A = 3% */
+const wopt=e=>17-4.5*e, Aopt=e=>0.075-0.015*e;
+const gA=(w,A)=>Gs*gw*(1-A)/(1+w/100*Gs);
+function opt(e){return [wopt(e),gA(wopt(e),Aopt(e))]}
+function gd(w,e){const [wo,go]=opt(e);
+  if(w<=wo)return go-0.04*(w-wo)**2;
+  return gA(w,0.03+(Aopt(e)-0.03)*Math.exp(-(w-wo)/2.5))}
+const air=(w,e)=>1-gd(w,e)*(1+w/100*Gs)/(Gs*gw);
+const order=(w,e)=>Math.min(1,0.08+0.74*sig((w-16)/2)+0.22*e);
+const label=o=>o<0.25?'Highly flocculated':o<0.45?'Flocculated':o<0.7?'Partially dispersed':'Dispersed';
+
+/* ---------- particle layouts ---------- */
+let seed=7;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const L=50,T=5,N=6,C=320/N;
+const dirOf=a=>[Math.cos(a*Math.PI/180),Math.sin(a*Math.PI/180)];
+const ends=p=>{const[c,s2]=dirOf(p.a);return[[p.x-c*L/2,p.y-s2*L/2],[p.x+c*L/2,p.y+s2*L/2]]};
+function segPt(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function segDist(P,Q){const[a,b]=ends(P),[c,d]=ends(Q);
+  const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+  if(o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0)return 0;
+  return Math.min(segPt(a,c,d),segPt(b,c,d),segPt(c,a,b),segPt(d,a,b))}
+/* one layout per degree of orientation o (0 = random edge-to-face, 1 = parallel stacks) */
+function layout(o,sd0){seed=sd0;const P=[];
+  if(o>=0.75){const rows=9,sp=320/rows,f=(1-o)/0.25;
+    for(let r=0;r<rows;r++)for(let k=0;k<4;k++)P.push({x:(k+.5)*80+(r%2?-20:20)+(rnd()-.5)*14*f,y:(r+.5)*sp+(rnd()-.5)*5*f,a:(rnd()-.5)*(6+26*f)});
+    return P.filter(p=>Math.hypot(p.x-160,p.y-160)<190)}
+  const q=o/0.75,spread=90-74*q,pAtt=0.55-0.35*q;
+  const ang=()=>spread>=89?rnd()*180:(rnd()-.5)*2*spread;
+  for(let k=0;k<9000&&P.length<40;k++){let p,base=-1;
+    if(P.length&&rnd()<pAtt){base=Math.floor(rnd()*P.length);const b=P[base],[c,s2]=dirOf(b.a),n=[-s2,c],sd=rnd()<.5?1:-1,t=(rnd()-.5)*0.8*L;
+      const a=q<0.05?Math.atan2(sd*n[1],sd*n[0])*180/Math.PI+(rnd()-.5)*60:ang(),[dc,ds]=dirOf(a);
+      if(Math.abs(dc*sd*n[0]+ds*sd*n[1])<0.35)continue;const f=Math.sign(dc*sd*n[0]+ds*sd*n[1]);
+      const C0=[b.x+c*t+sd*n[0]*T,b.y+s2*t+sd*n[1]*T];p={x:C0[0]+f*dc*L/2,y:C0[1]+f*ds*L/2,a};}
+    else{let best=null,bd=-1;for(let c=0;c<10;c++){const cand={x:10+rnd()*300,y:10+rnd()*300,a:ang()};if(Math.hypot(cand.x-160,cand.y-160)>160)continue;
+        const md=P.reduce((m,r)=>Math.min(m,Math.hypot(r.x-cand.x,r.y-cand.y)),1e9);if(md>bd){bd=md;best=cand}}if(!best)continue;p=best}
+    if(Math.hypot(p.x-160,p.y-160)>168)continue;
+    let ok=true;for(let i=0;i<P.length&&ok;i++){const dd=segDist(p,P[i]);if(i===base?dd<T*0.9:dd<T+4)ok=false}
+    if(ok)P.push(p)}
+  return P}
+const LV=[0,0.15,0.3,0.45,0.6,0.75,0.88,1],LAY=LV.map((o,i)=>layout(o,11+i*97));
+const cell=document.getElementById('cell');
+cell.innerHTML=`<defs><clipPath id="cc"><circle cx="160" cy="160" r="160"/></clipPath></defs><g clip-path="url(#cc)"><rect width="320" height="320" fill="var(--air)"/><g id="g0"></g><g id="g1"></g></g>`;
+const G=[cell.querySelector('#g0'),cell.querySelector('#g1')];
+const ease=t=>t*t*(3-2*t);
+const drawSet=(P,h)=>{const hw=L+2*h,hh=T+2*h,tr=p=>`transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.a.toFixed(1)})"`;
+  return P.map(p=>`<rect x="${-hw/2}" y="${-hh/2}" width="${hw}" height="${hh}" rx="${hh/2}" fill="var(--water)" stroke="var(--waterEdge)" stroke-width=".6" ${tr(p)}/>`).join('')
+        +P.map(p=>`<rect x="${-L/2}" y="${-T/2}" width="${L}" height="${T}" rx="2" fill="var(--clay)" ${tr(p)}/>`).join('')};
+let curLv=-1;
+function drawCell(w,e){
+  const o=order(w,e),h=1+0.62*(w-W0);let i=0;for(let k=1;k<LV.length;k++)if(Math.abs(LV[k]-o)<Math.abs(LV[i]-o))i=k;
+  G[0].innerHTML=drawSet(LAY[i],h);
+  if(i!==curLv&&curLv>=0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)G[0].animate([{opacity:.25},{opacity:1}],{duration:260,easing:'ease-out'});
+  curLv=i;
+}
+
+/* ---------- compaction plot ---------- */
+const svg=document.getElementById('plot');
+const curve=(e)=>{const p=[];for(let w=W0;w<=W1+1e-9;w+=0.2)p.push([w,gd(w,e)]);return p};
+let st={w:12,e:0};
+function drawPlot(){
+  const Wd=svg.clientWidth,Ht=svg.clientHeight;if(!Wd)return;
+  const m={l:52,r:14,t:14,b:44},small=Wd<420;
+  const Y0=13.5,Y1=20.5;
+  const X=w=>m.l+(w-W0)/(W1-W0)*(Wd-m.l-m.r), Y=g=>Ht-m.b-(g-Y0)/(Y1-Y0)*(Ht-m.t-m.b);
+  const path=p=>p.map((q,i)=>(i?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('');
+  let s=`<defs><clipPath id="pc"><rect x="${m.l}" y="${m.t}" width="${Wd-m.l-m.r}" height="${Ht-m.t-m.b}"/></clipPath></defs>`;
+  for(let w=W0;w<=W1;w+=2)s+=`<line x1="${X(w)}" x2="${X(w)}" y1="${m.t}" y2="${Ht-m.b}" stroke="var(--line)" stroke-width=".7"/>`+((small&&w%4)?'':`<text x="${X(w)}" y="${Ht-m.b+17}" font-size="12" text-anchor="middle" fill="var(--mute)">${w}</text>`);
+  for(let g=14;g<=20;g+=1)s+=`<line x1="${m.l}" x2="${Wd-m.r}" y1="${Y(g)}" y2="${Y(g)}" stroke="var(--line)" stroke-width=".7"/><text x="${m.l-8}" y="${Y(g)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${g}</text>`;
+  s+=`<text x="${(m.l+Wd-m.r)/2}" y="${Ht-6}" font-size="13" text-anchor="middle" fill="var(--ink)">Moulding moisture content, w (%)</text>`;
+  s+=`<text transform="translate(14 ${(m.t+Ht-m.b)/2}) rotate(-90)" font-size="13" text-anchor="middle" fill="var(--ink)">Dry unit weight, γd (kN/m³)</text>`;
+  s+=`<g clip-path="url(#pc)">`;
+  const zp=[];for(let w=W0;w<=W1;w+=0.2)zp.push([w,zav(w)]);
+  s+=`<path d="${path(zp)}" fill="none" stroke="var(--mute)" stroke-width="1.4" stroke-dasharray="6 4"/>`;
+  const lo=[];for(let e=0;e<=1.001;e+=0.1)lo.push(opt(e));
+  s+=`<path d="${path(lo)}" fill="none" stroke="var(--mute)" stroke-width="1" stroke-dasharray="2 3"/>`;
+  s+=`<path d="${path(curve(0))}" fill="none" stroke="var(--mute)" stroke-width="1.2" opacity=".55"/>`;
+  s+=`<path d="${path(curve(1))}" fill="none" stroke="var(--mute)" stroke-width="1.2" opacity=".55"/>`;
+  s+=`<path d="${path(curve(st.e))}" fill="none" stroke="var(--acc)" stroke-width="2.6"/>`;
+  const [ow,og]=opt(st.e);
+  s+=`<circle cx="${X(ow)}" cy="${Y(og)}" r="4" fill="var(--bg)" stroke="var(--acc)" stroke-width="2"/>`;
+  const g=gd(st.w,st.e);
+  s+=`<line x1="${X(st.w)}" x2="${X(st.w)}" y1="${Y(g)}" y2="${Ht-m.b}" stroke="var(--acc)" stroke-dasharray="3 3"/>`;
+  s+=`<circle cx="${X(st.w)}" cy="${Y(g)}" r="7.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2.5"/>`;
+  s+=`</g>`;
+  // labels
+  const lz=19.6, wz=100*(Gs*gw/lz-1)/Gs;
+  s+=`<text x="${X(wz)+6}" y="${Y(lz)-4}" font-size="12" fill="var(--mute)">zero air voids</text>`;
+  if(!small){const [w1,g1]=opt(1),[w0,g0]=opt(0);
+    s+=`<text x="${X(w1)-6}" y="${Y(g1)-10}" font-size="12" text-anchor="end" fill="var(--mute)">modified</text>`;
+    s+=`<text x="${X(w0)}" y="${Y(g0)+22}" font-size="12" text-anchor="middle" fill="var(--mute)">standard</text>`;
+    {const [wm,gm]=opt(0.5);s+=`<text x="${X(wm)+10}" y="${Y(gm)+4}" font-size="12" fill="var(--mute)">line of optimums</text>`;}}
+  s+=`<text x="${X(ow)+8}" y="${Y(og)-8}" font-size="12" fill="var(--acc)">optimum</text>`;
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(drawPlot);ro.observe(svg);
+
+/* ---------- property bars ---------- */
+const props=[
+ ['Permeability',d=>0.12+0.83*sig(-(d-1.2)/1.6)],
+ ['Strength as compacted',d=>0.12+0.78*sig(-d/2.4)],
+ ['Ductility (vs brittle)',d=>0.1+0.82*sig(d/2.4)],
+ ['Swelling on wetting',d=>0.1+0.82*sig(-d/2.4)],
+ ['Shrinkage on drying',d=>0.1+0.82*sig(d/2.4)],
+ ['Construction pore water pressure',d=>0.1+0.82*sig((d-1)/2)]];
+const bars=document.getElementById('bars');
+bars.innerHTML=props.map(p=>`<div class="bar"><div class="t">${p[0]}<span></span></div><div class="track"><div class="fill"></div></div></div>`).join('');
+const word=v=>v<0.33?'lower':v<0.66?'moderate':'higher';
+
+/* ---------- update ---------- */
+const $=id=>document.getElementById(id);
+function update(){
+  const {w,e}=st,g=gd(w,e),A=air(w,e),ev=Gs*gw/g-1,S=Math.min(1,w/100*Gs/ev),[ow]=opt(e);
+  $('wOut').textContent=w.toFixed(1)+' %';
+  $('eOut').textContent=e<0.02?'standard':e>0.98?'modified':Math.round(e*100)+'% of the way';
+  $('rW').textContent=w.toFixed(1)+'%';$('rG').textContent=g.toFixed(2);
+  $('rA').textContent=(A*100).toFixed(1)+'%';$('rS').textContent=Math.round(S*100)+'%';
+  const d=w-ow,side=Math.abs(d)<0.8?'near optimum':d<0?'dry of optimum':'wet of optimum';
+  $('state').textContent=label(order(w,e))+' · '+side;
+  [...bars.children].forEach((b,i)=>{const v=props[i][1](d);b.querySelector('.fill').style.width=(v*100).toFixed(0)+'%';b.querySelector('span').textContent=word(v)});
+  document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',(+b.dataset.w===w&&+b.dataset.e===e)?'true':'false'));
+  drawCell(w,e);drawPlot();
+}
+$('w').addEventListener('input',ev=>{st.w=+ev.target.value;update()});
+$('e').addEventListener('input',ev=>{st.e=+ev.target.value;update()});
+$('presets').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;st={w:+b.dataset.w,e:+b.dataset.e};$('w').value=st.w;$('e').value=st.e;update()});
+update();
+}
+</script>
+</body>
+</html>
