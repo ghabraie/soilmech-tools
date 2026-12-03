@@ -11,7 +11,7 @@
    IDEA: a lab bench view: compaction curve beside a "microscope" cell of the same specimen
    PICTURE: compaction curve + particle cell with double-layer halos that thicken with moisture
    COLOUR and TYPE: white, ink, ultramarine accent, water blue; Spectral titles, Inter UI
-   LAYOUT: plot | cell side by side, sliders under, property bars last; stacks below 720px */
+   LAYOUT: plot with the cell inset above the ZAV curve, readouts and sliders under, property bars last */
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5d6070,#a3a6bb);
   --line:light-dark(#d9dbe3,#2b2e44);--acc:light-dark(#1d2bd8,#8f99ff);--soft:light-dark(#f3f4f8,#161828);
@@ -23,15 +23,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .wrap{max-width:1080px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px)}
 h1{font:600 clamp(26px,3.4vw,36px)/1.1 Spectral,Georgia,serif;margin:0 0 6px;text-wrap:balance}
 .lede{color:var(--mute);margin:0 0 18px;max-width:70ch}
-.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(14px,2.5vw,28px);align-items:start}
-.fig{position:relative;min-height:340px;aspect-ratio:1.25}
+.fig{position:relative;min-height:320px;aspect-ratio:1.45}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.cellbox{display:flex;flex-direction:column;gap:8px}
-#cell{width:100%;aspect-ratio:1;display:block;border-radius:50%;box-shadow:0 0 0 1.5px var(--ink),0 6px 18px rgba(0,0,0,.12)}
-.state{font:600 22px/1.2 Spectral,Georgia,serif;text-align:center}
-.key{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px;color:var(--mute)}
+#cell{position:absolute;display:block;border-radius:50%;box-shadow:0 0 0 1.5px var(--ink),0 4px 14px rgba(0,0,0,.12);background:var(--bg)}
+.info{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-top:10px}
+.state{font:600 20px/1.2 Spectral,Georgia,serif}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
 .key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+.read{display:grid;grid-template-columns:repeat(4,minmax(64px,auto));gap:8px}
 .read div{background:var(--soft);border-radius:8px;padding:6px 8px;text-align:center}
 .read b{display:block;font:600 17px/1.2 Inter;font-variant-numeric:tabular-nums}
 .read span{font-size:13px;color:var(--mute)}
@@ -52,7 +51,8 @@ h2{font:600 20px/1.2 Spectral,Georgia,serif;margin:0 0 4px}
 .track{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin-top:4px}
 .fill{height:100%;background:var(--acc);border-radius:5px;transition:width .25s}
 @media (prefers-reduced-motion:reduce){.fill{transition:none}}
-@media(max-width:720px){.stage,.controls,.bars{grid-template-columns:minmax(0,1fr)}.cellbox{max-width:360px;margin:0 auto;width:100%}}
+@media(max-width:720px){.controls,.bars{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.read{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
 </style>
 </head>
 <body>
@@ -60,20 +60,20 @@ h2{font:600 20px/1.2 Spectral,Georgia,serif;margin:0 0 4px}
   <h1>How moisture and energy shape a compacted clay</h1>
   <p class="lede">Move the sliders. The point travels along the compaction curve, and the circle shows a conceptual view of the clay plates in that specimen. The blue halo around each plate is its adsorbed water and diffuse double layer; the pale background is air.</p>
 
-  <div class="stage">
-    <div class="fig" id="plotFig"><svg id="plot" role="img" aria-label="Compaction curves with the current specimen marked"></svg></div>
-    <div class="cellbox">
-      <svg id="cell" viewBox="0 0 320 320" role="img" aria-label="Particle arrangement"></svg>
-      <div class="state" id="state">Flocculated</div>
-      <div class="key"><span><i style="background:var(--clay)"></i>clay plate</span><span><i style="background:var(--water);box-shadow:inset 0 0 0 1px var(--waterEdge)"></i>water / double layer</span><span><i style="background:var(--air);box-shadow:inset 0 0 0 1px var(--line)"></i>air</span></div>
-      <div class="read">
-        <div><b id="rW">–</b><span>w</span></div>
-        <div><b id="rG">–</b><span>γ<sub>d</sub> kN/m³</span></div>
-        <div><b id="rA">–</b><span>air, A</span></div>
-        <div><b id="rS">–</b><span>saturation, S</span></div>
-      </div>
+  <div class="fig" id="plotFig">
+    <svg id="plot" role="img" aria-label="Compaction curves with the current specimen marked"></svg>
+    <svg id="cell" viewBox="0 0 320 320" role="img" aria-label="Particle arrangement in the current specimen"></svg>
+  </div>
+  <div class="info">
+    <div class="state" id="state">Flocculated</div>
+    <div class="read">
+      <div><b id="rW">–</b><span>w</span></div>
+      <div><b id="rG">–</b><span>γ<sub>d</sub> kN/m³</span></div>
+      <div><b id="rA">–</b><span>air, A</span></div>
+      <div><b id="rS">–</b><span>saturation, S</span></div>
     </div>
   </div>
+  <div class="key"><span><i style="background:var(--clay)"></i>clay plate</span><span><i style="background:var(--water);box-shadow:inset 0 0 0 1px var(--waterEdge)"></i>water / double layer</span><span><i style="background:var(--air);box-shadow:inset 0 0 0 1px var(--line)"></i>air</span></div>
 
   <div class="controls">
     <div>
@@ -190,12 +190,21 @@ function drawPlot(){
   s+=`<circle cx="${X(st.w)}" cy="${Y(g)}" r="7.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2.5"/>`;
   s+=`</g>`;
   // labels
-  const lz=19.6, wz=100*(Gs*gw/lz-1)/Gs;
-  s+=`<text x="${X(wz)+6}" y="${Y(lz)-4}" font-size="12" fill="var(--mute)">zero air voids</text>`;
+  {const wz=13.3,a=Math.atan2(Y(zav(wz+1))-Y(zav(wz)),X(wz+1)-X(wz))*180/Math.PI;
+   s+=`<text transform="translate(${X(wz)} ${Y(zav(wz))-5}) rotate(${a.toFixed(1)})" font-size="12" fill="var(--mute)">zero air voids</text>`;}
+  // circle inset in the empty region above the zero-air-void curve
+  const pw=Wd-m.l-m.r,ph=Ht-m.t-m.b;let D=Math.min(0.62*ph,0.42*pw),cx,cy;
+  for(let it=0;it<40;it++){cx=Wd-m.r-D/2-4;cy=m.t+D/2+2;let ok=true;
+    for(let t=0;t<=360&&ok;t+=6){const px=cx+(D/2+6)*Math.cos(t*Math.PI/180),py=cy+(D/2+6)*Math.sin(t*Math.PI/180);
+      const ww=W0+(px-m.l)/pw*(W1-W0);if(ww>=W0&&ww<=W1&&py>Y(zav(ww))-4)ok=false}
+    if(ok)break;D*=0.95}
+  Object.assign(cell.style,{left:(cx-D/2)+'px',top:(cy-D/2)+'px',width:D+'px',height:D+'px'});
+  {const px=X(st.w),py=Y(gd(st.w,st.e)),dx=px-cx,dy=py-cy,r=Math.hypot(dx,dy)||1;
+   s+=`<line x1="${px-dx/r*10}" y1="${py-dy/r*10}" x2="${cx+dx/r*D/2}" y2="${cy+dy/r*D/2}" stroke="var(--acc)" stroke-width="1.2" stroke-dasharray="2 4" opacity=".7"/>`;}
   if(!small){const [w1,g1]=opt(1),[w0,g0]=opt(0);
     s+=`<text x="${X(w1)-6}" y="${Y(g1)-10}" font-size="12" text-anchor="end" fill="var(--mute)">modified</text>`;
     s+=`<text x="${X(w0)}" y="${Y(g0)+22}" font-size="12" text-anchor="middle" fill="var(--mute)">standard</text>`;
-    {const [wm,gm]=opt(0.5);s+=`<text x="${X(wm)+10}" y="${Y(gm)+4}" font-size="12" fill="var(--mute)">line of optimums</text>`;}}
+    if(Wd>=560){const [wm,gm]=opt(0.5);s+=`<text x="${X(wm)+10}" y="${Y(gm)+4}" font-size="12" fill="var(--mute)">line of optimums</text>`;}}
   s+=`<text x="${X(ow)+8}" y="${Y(og)-8}" font-size="12" fill="var(--acc)">optimum</text>`;
   svg.innerHTML=s;
 }
