@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USCS soil classifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm lab-bench tutor; precise, encouraging, never gives the answer away first
+   IDEA: a lab data sheet beside a step card; the student walks the USCS (ASTM D2487) decisions one at a time
+   PICTURE: the step card (question, lab/field tabs, inputs, feedback) with the data sheet beside it and the path trail below
+   COLOUR and TYPE: white, ink, ultramarine accent; green/red only for feedback; Spectral titles, Inter UI
+   LAYOUT: data sheet | step card on wide screens; stacked (step card first) below 760px; trail last */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e8f2);--mute:light-dark(#5d6070,#a3a6bb);
+  --line:light-dark(#d9dbe3,#2b2e44);--soft:light-dark(#f3f4f8,#161828);--acc:light-dark(#1d2bd8,#8f99ff);
+  --ok:light-dark(#137a3a,#5fd18a);--okbg:light-dark(#e8f6ed,#12301f);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fdecea,#3a1513);
+  --hl:light-dark(#fff3c4,#3a3410)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:clamp(14px,3vw,30px) max(3vw,12px)}
+h1{font:600 clamp(24px,3.2vw,32px)/1.12 Spectral,Georgia,serif;margin:0 0 4px;text-wrap:balance}
+h2{font:600 19px/1.2 Spectral,Georgia,serif;margin:0 0 8px}
+.lede{color:var(--mute);margin:0 0 14px;max-width:72ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.grid.solo{grid-template-columns:minmax(0,1fr);max-width:720px}.grid.solo .sheet{display:none}
+.help{font-size:14px;color:var(--mute);margin:8px 0 0}
+.card{border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.sheet table{width:100%;border-collapse:collapse;font-size:15px}
+.sheet td{padding:5px 6px;border-bottom:1px solid var(--line)}
+.sheet td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet tr.hl td,.sheet li.hl{background:var(--hl)}
+.sheet ul{margin:0;padding-left:18px;font-size:15px}
+.sheet li{padding:3px 4px;border-radius:6px}
+.sub{font-size:13px;color:var(--mute);margin:12px 0 4px;font-weight:600}
+.step .num{font-size:13px;color:var(--mute);font-weight:600}
+.q{font:600 21px/1.25 Spectral,Georgia,serif;margin:2px 0 12px}
+.tabs{display:inline-flex;border:1.5px solid var(--line);border-radius:22px;padding:3px;margin-bottom:12px}
+.tabs button{border:0;min-height:36px;padding:0 14px}
+.tabs button[aria-selected=true]{background:var(--soft);color:var(--acc)}
+.ctx{font-size:15px;margin:0 0 12px;color:var(--mute)}
+.inrow{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:12px}
+.inrow label{display:flex;align-items:center;gap:8px;font-weight:500}
+.inrow input{width:96px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg);font-variant-numeric:tabular-nums}
+.choices{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.choices button[aria-pressed=true]{border-color:var(--acc);background:var(--soft);color:var(--acc)}
+.fb{border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.info{background:var(--soft);color:var(--ink)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.trail{margin-top:18px}
+.trail ol{margin:0;padding-left:22px}
+.trail li{padding:3px 0;font-size:15px}
+.trail li span{color:var(--mute)}
+.result{text-align:center;padding:10px 0 4px}
+.result .sym{font:600 clamp(40px,7vw,60px)/1 Spectral,Georgia,serif;color:var(--acc)}
+.result .name{font:600 21px/1.3 Spectral,Georgia,serif;margin:8px 0 4px;text-wrap:balance}
+.chart{width:100%;max-width:420px;display:block;margin:6px 0 4px}
+details{margin-top:10px;font-size:14px}
+summary{cursor:pointer;color:var(--acc);font-weight:500;min-height:32px}
+.guide{font-size:14px;margin:6px 0 0;padding-left:18px}
+.own{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.own label{display:flex;flex-direction:column;font-size:14px;font-weight:500;gap:4px}
+.own h3{grid-column:1/-1;font:600 16px/1.2 Spectral,Georgia,serif;margin:10px 0 0}
+.own input,.own select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg)}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.step{order:-1}.own{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Classify a soil with the USCS (ASTM D2487), one step at a time</h1>
+  <p class="lede">Classify a soil according to the Unified Soil Classification System by answering one question at a time. <b>Practise</b> on a generated soil: enter the value asked for and choose an answer, and the tool checks each step. Or <b>classify your own soil</b>: answer each question from your own lab results, and the tool gives the group symbol and group name at the end.</p>
+  <div class="bar">
+    <button class="primary" id="newBtn">New practice soil</button>
+    <select id="kind" aria-label="Type of practice soil"><option value="any">Any soil</option><option value="coarse">Coarse-grained</option><option value="fine">Fine-grained</option></select>
+    <button id="ownBtn">Classify my own soil</button>
+    <button id="restartBtn">Start again</button>
+  </div>
+  <div class="grid" id="grid">
+    <section class="card sheet" id="sheet" aria-label="Soil data"></section>
+    <section class="card step" id="step" aria-live="polite"></section>
+  </div>
+  <section class="trail card" id="trail"></section>
+</div>
+
+<script>
+{
+/* ================= utilities ================= */
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+const r1=v=>Math.round(v*10)/10, r2=v=>Math.round(v*100)/100;
+const fmt=v=>(Math.round(v*10)/10).toString();
+const aLine=LL=>0.73*(LL-20), uLine=LL=>0.9*(LL-8);
+function plast(LL,PI){ // soil type from the plasticity chart
+  if(PI>=aLine(LL)&&PI>=4&&PI<=7) return 'siltyclay';
+  return (PI>=aLine(LL)&&PI>7)?'clay':'silt';
+}
+const FTN={silt:'silt',clay:'clay',siltyclay:'silty clay'};
+
+/* ================= practice soil generator ================= */
+function setFines(s,type){
+  if(type==='siltyclay'){s.LL=RI(18,24);s.PI=RI(5,6);}
+  else if(type==='clay'){s.LL=RI(26,46);const lo=Math.max(aLine(s.LL)+3,9),hi=uLine(s.LL)-2;s.PI=Math.round(R(lo,Math.max(lo,hi)));}
+  else {s.LL=RI(30,46);s.PI=Math.max(2,Math.round(aLine(s.LL)-R(2.5,5)));}
+  s.PL=s.LL-s.PI;
+}
+function genCoarse(){
+  for(let k=0;k<500;k++){
+    const gravel=Math.random()<.5, cls=pick(['clean','dual','dirty']);
+    const FF=cls==='clean'?RI(1,4):cls==='dual'?RI(6,11):RI(14,38);
+    const X=Math.random()<.5?RI(0,12):RI(17,40);
+    const P=100-FF-X; if(P<X+4) continue;
+    const GF=gravel?P:X, SF=gravel?X:P;
+    const s={kind:'coarse',P475:SF+FF,P075:FF};
+    const cum=gravel?4:6;
+    if(cls!=='dirty'){
+      const u=Math.random();
+      if(u<.5){s.Cu=r1(cum*R(1.3,6));s.Cc=r2(R(1.2,2.8));}
+      else if(u<.75){s.Cu=r1(R(1.5,cum-0.7));s.Cc=r2(R(1.2,2.6));}
+      else{s.Cu=r1(cum*R(1.5,5));s.Cc=r2(Math.random()<.5?R(.3,.85):R(3.3,6));}
+    }
+    if(cls!=='clean') setFines(s,pick(['silt','clay','siltyclay']));
+    return s;
+  }
+}
+function genFine(){
+  for(let k=0;k<500;k++){
+    const cat=pick(['lt15','15to30','ge30']);
+    const CF=cat==='lt15'?RI(0,12):cat==='15to30'?RI(17,27):RI(32,45);
+    let SF,GF;
+    if(cat==='ge30'){const minor=Math.random()<.5?RI(0,12):RI(17,Math.floor(CF/2)-2);if(minor<0)continue;const sandDom=Math.random()<.5;SF=sandDom?CF-minor:minor;GF=CF-SF;}
+    else{SF=RI(0,CF);GF=CF-SF;}
+    if(cat!=='lt15'&&Math.abs(SF-GF)<3) continue;
+    if(cat==='ge30'&&Math.min(SF,GF)>=13&&Math.min(SF,GF)<=16) continue;
+    const s={kind:'fine',P475:100-GF,P075:100-CF};
+    const g=pick(['CL','CH','ML','MH','CLML','OLc','OHc','OLs','OHs']);
+    const organic=g[0]==='O';
+    if(g==='CLML'){s.LL=RI(18,24);s.PI=RI(5,6);}
+    else{
+      const high=g==='CH'||g==='MH'||g.startsWith('OH');
+      const clayLike=g==='CL'||g==='CH'||g==='OLc'||g==='OHc';
+      s.LL=high?RI(54,80):RI(26,46);
+      if(clayLike){const lo=Math.max(aLine(s.LL)+3,9),hi=uLine(s.LL)-2;s.PI=Math.round(R(lo,Math.max(lo,hi)));}
+      else s.PI=Math.max(3,Math.round(aLine(s.LL)-R(3,8)));
+    }
+    s.PL=s.LL-s.PI;
+    s.LLod=Math.round(s.LL*(organic?R(.45,.7):R(.82,.97)));
+    return s;
+  }
+}
+
+/* ================= state ================= */
+let S;
+function fresh(soil){S={soil,node:'cf',A:{},trail:[],tab:'lab',tries:0,done:false,vals:{},choice:null,fb:null};render();}
+function freeStart(){S={free:true,soil:{},node:'cf',A:{},trail:[],tab:'lab',tries:0,done:false,vals:{},choice:null,fb:null,hist:[]};render();}
+const has=k=>S.free||(S.soil[k]!==undefined&&S.soil[k]!==null&&S.soil[k]!=='');
+function Q(){const s=S.soil,FF=s.P075,SF=s.P475-s.P075,GF=100-s.P475;return {FF,SF,GF,CF:100-FF}}
+const gravelSoil=()=>S.A.gravel;
+const otherName=()=>gravelSoil()?'sand':'gravel';
+const LN={cf:['P075'],gs:['P475','P075'],ff5:['P075'],ff12:['P075'],grade:['Cu','Cc'],fines:['LL','PL'],acc:['P475','P075'],
+  org:['LL','LLod'],ftype:['LL','PL'],ll50:['LL'],cf30:['P075'],cf15:['P075'],sg1:['P475','P075'],sg2:['P475','P075'],sf15:['P475','P075'],gf15:['P475']};
+const labMissing=n=>(LN[n]||[]).filter(k=>!has(k));
+const val=x=>typeof x==='function'?x():x;
+
+/* ================= flowchart nodes ================= */
+const yes={v:'y',t:'Yes'},no={v:'n',t:'No'};
+const N={
+ cf:{q:'Is the coarse fraction, CF, more than 50%?',keys:['P075'],ctx:'CF is the percentage retained on the 75 µm (No. 200) sieve.',
+   inputs:()=>[{id:'CF',label:'CF =',unit:'%',val:Q().CF}],choices:[yes,no],ans:()=>Q().CF>50?'y':'n',
+   hint:'CF = 100 − (percentage passing 75 µm). A soil is coarse-grained if more than 50% is retained on the 75 µm sieve.',
+   log:c=>`CF = ${fmt(Q().CF)}% → ${c==='y'?'coarse-grained':'fine-grained'}`,go:c=>{S.A.coarse=c==='y';return c==='y'?'gs':'org'}},
+ gs:{q:'Is the gravel fraction, GF, larger than the sand fraction, SF?',keys:['P475','P075'],ctx:'The USCS separates gravel and sand at 4.75 mm (No. 4).',
+   inputs:()=>[{id:'GF',label:'GF =',unit:'%',val:Q().GF},{id:'SF',label:'SF =',unit:'%',val:Q().SF}],choices:[yes,no],ans:()=>Q().GF>Q().SF?'y':'n',
+   hint:'GF = 100 − (percentage passing 4.75 mm). SF = (percentage passing 4.75 mm) − (percentage passing 75 µm).',
+   log:c=>`GF = ${fmt(Q().GF)}%, SF = ${fmt(Q().SF)}% → ${c==='y'?'gravel (G)':'sand (S)'}`,go:c=>{S.A.gravel=c==='y';return 'ff5'}},
+ ff5:{q:'Is the fines fraction, FF, less than 5%?',keys:['P075'],ctx:'FF is the percentage passing 75 µm.',inputs:()=>[],choices:[yes,no],ans:()=>Q().FF<5?'y':'n',
+   hint:'With less than 5% fines the soil is "clean" and is classified by its grading alone.',
+   log:c=>`FF = ${fmt(Q().FF)}% → ${c==='y'?'clean':'not clean'}`,go:c=>{S.A.clean=c==='y';return c==='y'?'grade':'ff12'}},
+ ff12:{q:'Is the fines fraction, FF, more than 12%?',keys:['P075'],ctx:'FF is the percentage passing 75 µm.',inputs:()=>[],choices:[yes,no],ans:()=>Q().FF>12?'y':'n',
+   hint:'With more than 12% fines, the fines decide the symbol. From 5% to 12%, a dual symbol is used.',
+   log:c=>c==='y'?'FF > 12% → symbol from the fines':'5% ≤ FF ≤ 12% → dual symbol',go:c=>{S.A.dirty=c==='y';S.A.dual=c==='n';return 'fines'}},
+ fines:{q:'What does the plasticity chart show for the fines?',keys:['LL','PL'],ctx:'Work out PI and locate the fines on the plasticity chart below.',
+   inputs:()=>[{id:'PI',label:'PI =',unit:'',val:S.soil.LL-S.soil.PL}],
+   choices:[{v:'clay',t:'Clay'},{v:'siltyclay',t:'Silty clay (CL-ML)'},{v:'silt',t:'Silt'}],chart:true,
+   ans:()=>plast(S.soil.LL,S.soil.LL-S.soil.PL),
+   hint:'PI = LL − PL. Above the A-line, PI = 0.73(LL − 20), the fines are clay; in the band just above it with 4 ≤ PI ≤ 7 they are silty clay; below it, silt.',
+   log:c=>`LL = ${S.soil.LL}, PI = ${S.soil.LL-S.soil.PL} → fines are ${FTN[c]}`,go:c=>{S.A.fines=c;return S.A.dual?'grade':'symbol'}},
+ grade:{q:'Is the soil well graded?',keys:['Cu','Cc'],ctx:'Well graded means C<sub>u</sub> ≥ C<sub>u,min</sub> and 1 ≤ C<sub>c</sub> ≤ 3.',
+   inputs:()=>[{id:'cum',name:'Cu,min',label:'C<sub>u,min</sub> =',unit:'',val:gravelSoil()?4:6,tol:0}],
+   choices:[{v:'y',t:'Yes, well graded'},{v:'n',t:'No, poorly graded'}],
+   ans:()=>{const s=S.soil,m=gravelSoil()?4:6;return (s.Cu>=m&&s.Cc>=1&&s.Cc<=3)?'y':'n'},
+   hint:'C<sub>u,min</sub> is 4 for gravels and 6 for sands, and both conditions must hold.',
+   log:c=>`C<sub>u</sub> = ${S.soil.Cu}, C<sub>c</sub> = ${S.soil.Cc} → ${c==='y'?'well graded (W)':'poorly graded (P)'}`,go:c=>{S.A.well=c==='y';return 'symbol'}},
+ symbol:{q:'What is the group symbol?',keys:[],ctx:'Put together the decisions you have made so far.',inputs:()=>[],
+   choices:()=>coarseSymbolOptions(),ans:()=>coarseSymbol(),
+   hint:'First letter: G or S. Then W or P for a clean soil; M, C or C-M for a soil with more than 12% fines; and a dual symbol such as SP-SM for 5% to 12% fines. Silty clay fines count as C in a dual symbol.',
+   log:()=>'',go:c=>{S.A.symbol=c;return 'acc'}},
+ acc:{q:()=>`Is the ${otherName()} fraction 15% or more?`,keys:['P475','P075'],ctx:()=>`For a ${gravelSoil()?'gravel':'sand'}, check the amount of ${otherName()}.`,
+   inputs:()=>[{id:'X',label:gravelSoil()?'SF =':'GF =',unit:'%',val:gravelSoil()?Q().SF:Q().GF}],choices:[yes,no],
+   ans:()=>(gravelSoil()?Q().SF:Q().GF)>=15?'y':'n',
+   hint:()=>`15% or more ${otherName()} adds "with ${otherName()}" to the name (or "and ${otherName()}" after a dual name such as "... with silt").`,
+   log:c=>`${gravelSoil()?'SF':'GF'} = ${fmt(gravelSoil()?Q().SF:Q().GF)}%`+(c==='y'?` → ${S.A.dual?'and':'with'} ${otherName()}`:''),go:c=>{S.A.acc=c==='y';return 'end'}},
+ /* ---- fine-grained ---- */
+ org:{q:'Is the soil organic?',keys:['LL','LLod'],ctx:'A soil is organic if its liquid limit after oven drying is less than 0.75 of its liquid limit before drying.',
+   inputs:()=>[{id:'ratio',name:'the LL ratio',label:'LL<sub>oven dried</sub> / LL<sub>not dried</sub> =',unit:'',val:S.soil.LLod/S.soil.LL,tol:0.015}],choices:[yes,no],
+   ans:()=>S.soil.LLod/S.soil.LL<0.75?'y':'n',hint:'Divide the oven-dried liquid limit by the liquid limit before drying. A ratio below 0.75 means the soil is organic.',
+   log:c=>`LL ratio = ${(S.soil.LLod/S.soil.LL).toFixed(2)} → ${c==='y'?'organic':'inorganic'}`,go:c=>{S.A.organic=c==='y';return 'ftype'}},
+ ftype:{q:'What does the plasticity chart show?',keys:['LL','PL'],ctx:'Work out PI and locate the soil on the plasticity chart below.',
+   inputs:()=>[{id:'PI',label:'PI =',unit:'',val:S.soil.LL-S.soil.PL}],chart:true,
+   choices:()=>S.A.organic?[{v:'clay',t:'Clay or silty clay'},{v:'silt',t:'Silt'}]:[{v:'clay',t:'Clay'},{v:'siltyclay',t:'Silty clay (CL-ML)'},{v:'silt',t:'Silt'}],
+   ans:()=>{const p=plast(S.soil.LL,S.soil.LL-S.soil.PL);return S.A.organic&&p==='siltyclay'?'clay':p},
+   hint:'PI = LL − PL. Above the A-line, PI = 0.73(LL − 20), the soil is a clay; in the band just above it with 4 ≤ PI ≤ 7, a silty clay; below it, a silt.',
+   log:c=>`LL = ${S.soil.LL}, PI = ${S.soil.LL-S.soil.PL} → ${S.A.organic?'organic ':''}${c==='clay'&&S.A.organic?'clay':FTN[c]}`,
+   go:c=>{S.A.ftype=c;if(c==='siltyclay'&&!S.A.organic){S.A.pl='';return 'fsym'}return 'll50'}},
+ ll50:{q:'Is the liquid limit, LL, less than 50?',keys:['LL'],ctx:'LL separates low plasticity (L) from high plasticity (H).',inputs:()=>[],choices:[yes,no],
+   ans:()=>S.soil.LL<50?'y':'n',hint:'Low plasticity for LL < 50; high plasticity for LL ≥ 50.',
+   log:c=>c==='y'?'LL < 50 → low plasticity (L)':'LL ≥ 50 → high plasticity (H)',go:c=>{S.A.pl=c==='y'?'L':'H';return 'fsym'}},
+ fsym:{q:'What is the group symbol?',keys:[],ctx:'Put together the decisions you have made so far.',inputs:()=>[],
+   choices:()=>(S.A.organic?['OL','OH']:['CL','CH','ML','MH','CL-ML']).map(g=>({v:g,t:g})),
+   ans:()=>fineSymbol(),hint:'C for clay, M for silt, O for organic soils, then L or H; a silty clay is CL-ML.',
+   log:()=>'',go:c=>{S.A.symbol=c;return 'cf30'}},
+ cf30:{q:'Is the coarse fraction, CF, less than 30%?',keys:['P075'],ctx:'CF = 100 − (percentage passing 75 µm).',
+   inputs:()=>[{id:'CF',label:'CF =',unit:'%',val:Q().CF}],choices:[yes,no],ans:()=>Q().CF<30?'y':'n',
+   hint:'With 30% or more coarse material, the name gets a "sandy" or "gravelly" prefix.',
+   log:c=>`CF = ${fmt(Q().CF)}%`,go:c=>c==='y'?'cf15':'sg2'},
+ cf15:{q:'Is CF less than 15%?',keys:['P075'],ctx:'CF is less than 30%.',inputs:()=>[],choices:[yes,no],ans:()=>Q().CF<15?'y':'n',
+   hint:'Less than 15% coarse material adds nothing to the name; 15% to 29% adds "with sand" or "with gravel".',
+   log:c=>c==='y'?'→ no modifier':'',go:c=>{if(c==='y'){S.A.mod='none';return 'end'}return 'sg1'}},
+ sg1:{q:'Is SF less than GF?',keys:['P475','P075'],ctx:'Compare the sand and gravel fractions.',
+   inputs:()=>[{id:'SF',label:'SF =',unit:'%',val:Q().SF},{id:'GF',label:'GF =',unit:'%',val:Q().GF}],choices:[yes,no],ans:()=>Q().SF<Q().GF?'y':'n',
+   hint:'SF = (percentage passing 4.75 mm) − (percentage passing 75 µm); GF = 100 − (percentage passing 4.75 mm). The larger one names the modifier.',
+   log:c=>`SF = ${fmt(Q().SF)}%, GF = ${fmt(Q().GF)}% → with ${c==='y'?'gravel':'sand'}`,go:c=>{S.A.mod=c==='y'?'withGravel':'withSand';return 'end'}},
+ sg2:{q:'Is SF less than GF?',keys:['P475','P075'],ctx:'Compare the sand and gravel fractions.',
+   inputs:()=>[{id:'SF',label:'SF =',unit:'%',val:Q().SF},{id:'GF',label:'GF =',unit:'%',val:Q().GF}],choices:[yes,no],ans:()=>Q().SF<Q().GF?'y':'n',
+   hint:'If gravel is the larger, the prefix is "gravelly"; otherwise "sandy".',
+   log:c=>`SF = ${fmt(Q().SF)}%, GF = ${fmt(Q().GF)}% → ${c==='y'?'gravelly':'sandy'}`,go:c=>c==='y'?'sf15':'gf15'},
+ sf15:{q:'Is SF less than 15%?',keys:['P475','P075'],ctx:'The soil is gravelly.',inputs:()=>[],choices:[yes,no],ans:()=>Q().SF<15?'y':'n',
+   hint:'15% or more sand adds "with sand" to the name.',log:c=>c==='y'?'':'→ with sand',go:c=>{S.A.mod=c==='y'?'gravelly':'gravellyWithSand';return 'end'}},
+ gf15:{q:'Is GF less than 15%?',keys:['P475'],ctx:'The soil is sandy.',inputs:()=>[],choices:[yes,no],ans:()=>Q().GF<15?'y':'n',
+   hint:'15% or more gravel adds "with gravel" to the name.',log:c=>c==='y'?'':'→ with gravel',go:c=>{S.A.mod=c==='y'?'sandy':'sandyWithGravel';return 'end'}}
+};
+function coarseSymbol(){const A=S.A,L=A.gravel?'G':'S';
+  if(A.clean)return L+(A.well?'W':'P');
+  if(A.dirty)return A.fines==='silt'?L+'M':A.fines==='clay'?L+'C':L+'C-'+L+'M';
+  return L+(A.well?'W':'P')+'-'+L+(A.fines==='silt'?'M':'C')}
+function coarseSymbolOptions(){const L=S.A.gravel?'G':'S';const o=S.A.clean?['W','P','M','C'].map(x=>L+x):S.A.dirty?[L+'M',L+'C',L+'C-'+L+'M',L+'W']:[L+'W-'+L+'M',L+'W-'+L+'C',L+'P-'+L+'M',L+'P-'+L+'C'];return o.map(v=>({v,t:v}))}
+function fineSymbol(){const A=S.A;if(A.organic)return 'O'+A.pl;if(A.ftype==='siltyclay')return 'CL-ML';return (A.ftype==='silt'?'M':'C')+A.pl}
+
+/* ================= name ================= */
+function soilName(){
+  const A=S.A;let n;
+  if(A.coarse){
+    const prim=A.gravel?'gravel':'sand';
+    if(A.clean)n=`${A.well?'well':'poorly'} graded ${prim}`;
+    else if(A.dirty)n=`${({silt:'silty',clay:'clayey',siltyclay:'silty clayey'})[A.fines]} ${prim}`;
+    else n=`${A.well?'well':'poorly'} graded ${prim} with ${FTN[A.fines]}`;
+    if(A.acc)n+=` ${A.dual?'and':'with'} ${otherName()}`;
+  } else {
+    const B={CL:'lean clay',CH:'fat clay',ML:'silt',MH:'elastic silt','CL-ML':'silty clay'};
+    let b=A.organic?(A.ftype==='silt'?'organic silt':'organic clay'):B[A.symbol];
+    const m=A.mod;
+    n=m==='withGravel'?`${b} with gravel`:m==='withSand'?`${b} with sand`:m==='gravelly'?`gravelly ${b}`:m==='gravellyWithSand'?`gravelly ${b} with sand`
+      :m==='sandy'?`sandy ${b}`:m==='sandyWithGravel'?`sandy ${b} with gravel`:b;
+  }
+  return n.charAt(0).toUpperCase()+n.slice(1);
+}
+
+/* ================= rendering ================= */
+function sheet(){
+  const s=S.soil,nd=N[S.node]||{},k=new Set(S.done?[]:(nd.keys||[]));
+  const row=(key,label,v)=>`<tr class="${k.has(key)?'hl':''}"><td>${label}</td><td>${v}</td></tr>`;
+  const v=(key,suf='')=>has(key)?esc(s[key])+suf:'<span class="note">not tested</span>';
+  $('sheet').innerHTML=`<h2>Practice soil</h2><div class="sub">Lab results (material passing 76.2 mm)</div><table>
+    ${row('P475','Passing 4.75 mm',v('P475','%'))}${row('P075','Passing 75 µm',v('P075','%'))}
+    ${row('Cu','C<sub>u</sub>',v('Cu'))}${row('Cc','C<sub>c</sub>',v('Cc'))}
+    ${row('LL','Liquid limit, LL (not dried)',v('LL'))}${row('PL','Plastic limit, PL',v('PL'))}
+    ${row('LLod','Liquid limit, oven dried',v('LLod'))}</table>`;
+}
+function chartSVG(LL,PI,show){
+  const W=420,H=260,m={l:38,r:10,t:10,b:32},X=v=>m.l+v/100*(W-m.l-m.r),Y=v=>H-m.b-v/60*(H-m.t-m.b);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plasticity chart"><g stroke="var(--line)" stroke-width=".7">`;
+  for(let x=0;x<=100;x+=10)s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(60)}"/>`;for(let y=0;y<=60;y+=10)s+=`<line x1="${X(0)}" x2="${X(100)}" y1="${Y(y)}" y2="${Y(y)}"/>`;s+='</g>';
+  s+=`<g font-size="11" fill="var(--mute)">`;for(let x=0;x<=100;x+=20)s+=`<text x="${X(x)}" y="${H-m.b+14}" text-anchor="middle">${x}</text>`;for(let y=0;y<=60;y+=20)s+=`<text x="${m.l-5}" y="${Y(y)+4}" text-anchor="end">${y}</text>`;
+  s+=`<text x="${(X(0)+X(100))/2}" y="${H-3}" text-anchor="middle">Liquid limit, LL</text><text transform="translate(11 ${(Y(0)+Y(60))/2}) rotate(-90)" text-anchor="middle">PI</text></g>`;
+  s+=`<polygon points="${X(4/0.73+20)},${Y(4)} ${X(7/0.73+20)},${Y(7)} ${X(7/0.9+8)},${Y(7)} ${X(4/0.9+8)},${Y(4)}" fill="var(--soft)" stroke="var(--mute)" stroke-width=".8"/>`;
+  s+=`<line x1="${X(20)}" y1="${Y(0)}" x2="${X(100)}" y2="${Y(58.4)}" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(88)}" y="${Y(aLine(88))+14}" font-size="11" fill="var(--ink)">A-line</text>`;
+  s+=`<line x1="${X(8)}" y1="${Y(0)}" x2="${X(74.7)}" y2="${Y(60)}" stroke="var(--mute)" stroke-dasharray="4 3"/><text x="${X(30)-6}" y="${Y(uLine(30))}" font-size="11" fill="var(--mute)" text-anchor="end">U-line</text>`;
+  s+=`<line x1="${X(50)}" x2="${X(50)}" y1="${Y(0)}" y2="${Y(60)}" stroke="var(--mute)" stroke-dasharray="2 3"/><text x="${X(50)+4}" y="${Y(56)}" font-size="10" fill="var(--mute)">LL = 50</text>`;
+  if(show)s+=`<circle cx="${X(LL)}" cy="${Y(PI)}" r="5.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>`;
+  return s+'</svg>';
+}
+function stepHTML(){
+  if(S.done) return resultHTML();
+  if(S.free) return freeStepHTML();
+  const nd=N[S.node],n=S.trail.length+1;
+  const missing=labMissing(S.node);
+  let h=`<div class="num">Step ${n}</div><div class="q">${esc(val(nd.q))}</div><p class="ctx">${val(nd.ctx)}</p>`;
+  const ins=nd.inputs();
+  if(ins.length)h+=`<div class="inrow">${ins.map(i=>`<label for="in_${i.id}"><span>${i.label}</span> <input id="in_${i.id}" inputmode="decimal" value="${esc(S.vals[i.id]??'')}" autocomplete="off">${i.unit}</label>`).join('')}</div>`;
+  h+=`<div class="choices">${val(nd.choices).map(c=>`<button data-c="${esc(c.v)}" aria-pressed="${S.choice===c.v}">${c.t}</button>`).join('')}</div>`;
+  if(nd.chart) h+=chartSVG(S.soil.LL,S.soil.LL-S.soil.PL,S.fb&&S.fb.ok);
+  h+=`<div class="acts"><button class="primary" id="chk">${S.fb&&S.fb.ok?'Next step':'Check'}</button>${S.tries>=2&&!(S.fb&&S.fb.ok)?'<button id="show">Show me</button>':''}</div>`;
+  if(S.fb) h+=`<div class="fb ${S.fb.ok?'ok':S.fb.info?'info':'bad'}" role="status"><b>${S.fb.ok?'Correct.':S.fb.info?'Almost ready.':'Not quite.'}</b>${S.fb.msg}</div>`;
+  return h;
+}
+function freeStepHTML(){
+  const nd=N[S.node],n=S.trail.length+1;
+  let h=`<div class="num">Step ${n}</div><div class="q">${esc(val(nd.q))}</div><p class="ctx">${val(nd.ctx)}</p>`;
+  h+=`<div class="choices">${val(nd.choices).map(c=>`<button data-go="${esc(c.v)}">${c.t}</button>`).join('')}</div>`;
+  if(nd.chart) h+=chartSVG(0,0,false);
+  h+=`<p class="help">${val(nd.hint)}</p>`;
+  if(S.hist.length) h+=`<div class="acts" style="margin-top:12px"><button id="back">Back</button></div>`;
+  return h;
+}
+function resultHTML(){
+  return `<div class="result"><div class="num">Classification</div><div class="sym">${esc(S.A.symbol)}</div><div class="name">${esc(soilName())}</div>
+   <p class="note">Your path below shows every decision that led here.</p></div>
+   <div class="acts" style="justify-content:center">${S.free?'<button class="primary" id="freeAgain">Classify another soil</button><button id="back">Back</button>':'<button class="primary" id="again">New practice soil</button><button id="redo">Classify this soil again</button>'}</div>`;
+}
+function trailHTML(){
+  if(!S.trail.length) return `<h2>Your path</h2><p class="note">Your decisions will appear here as you go.</p>`;
+  return `<h2>Your path</h2><ol>${S.trail.map(e=>`<li>${e.q} <b>${e.c}</b>${e.log?` <span>(${e.log})</span>`:''}</li>`).join('')}</ol>`;
+}
+function render(){$('grid').classList.toggle('solo',!!S.free);$('trail').style.maxWidth=S.free?'720px':'';if(!S.free)sheet();$('step').innerHTML=stepHTML();$('trail').innerHTML=trailHTML();}
+
+/* ================= checking ================= */
+function check(){
+  const nd=N[S.node];
+  if(S.fb&&S.fb.ok){advance();return}
+  const ins=nd.inputs();let bad=[];
+  const empty=ins.filter(i=>!$('in_'+i.id).value.trim());
+  if(empty.length){S.fb={ok:false,info:true,msg:`Enter ${empty.map(i=>(i.name||i.label.replace(' =','').replace(/<[^>]+>/g,''))).join(' and ')} as well, then check again.`};render();return}
+  ins.forEach(i=>{const el=$('in_'+i.id);S.vals[i.id]=el.value;const x=parseFloat(el.value.replace(',','.'));const tol=i.tol??0.6;if(!(Math.abs(x-i.val)<=tol+1e-9))bad.push(i)});
+  if(!S.choice){S.fb={ok:false,info:true,msg:'Choose an answer, then check again.'};render();return}
+  if(!bad.length&&S.choice===nd.ans()){S.fb={ok:true,msg:''};render();$('chk').focus();return}
+  S.tries++;
+  let msg=bad.length?`Check ${bad.map(i=>(i.name||i.label.replace(' =','').replace(/<[^>]+>/g,''))).join(' and ')}. `:'';
+  S.fb={ok:false,msg:msg+val(nd.hint)};render();
+}
+function show(){
+  const nd=N[S.node];
+  nd.inputs().forEach(i=>S.vals[i.id]=i.tol===0.015?(i.val).toFixed(2):fmt(i.val));
+  S.choice=nd.ans();S.fb={ok:true,msg:'Here is the answer. Read the hint again to see why: '+val(nd.hint)};render();
+}
+function advance(){
+  const nd=N[S.node],c=S.choice,lab=val(nd.choices).find(x=>x.v===c);
+  S.trail.push({q:val(nd.q),c:lab?lab.t:c,log:S.free?'':nd.log(c)});
+  let nx=nd.go(c);S.vals={};S.choice=null;S.fb=null;S.tries=0;
+  if(S.free){if(nx==='symbol'){S.A.symbol=coarseSymbol();nx='acc'}else if(nx==='fsym'){S.A.symbol=fineSymbol();nx='cf30'}}
+  if(nx==='end')S.done=true;else S.node=nx;
+  render();
+}
+
+/* ================= events ================= */
+$('step').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go!==undefined){S.hist.push(JSON.stringify({node:S.node,A:S.A,trail:S.trail,done:S.done}));S.choice=b.dataset.go;advance();return}
+  if(b.id==='back'){const h=JSON.parse(S.hist.pop());Object.assign(S,h);render();return}
+  if(b.id==='freeAgain'){freeStart();return}
+  if(b.dataset.c!==undefined){S.choice=b.dataset.c;if(S.fb&&!S.fb.ok)S.fb=null;render();return}
+  if(b.id==='chk')check();else if(b.id==='show')show();
+  else if(b.id==='again')newSoil();else if(b.id==='redo')fresh(S.soil);
+});
+$('step').addEventListener('input',e=>{const id=e.target.id||'';if(id.startsWith('in_'))S.vals[id.slice(3)]=e.target.value});
+$('step').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&$('chk')){e.preventDefault();check()}});
+function newSoil(){const k=$('kind').value,c=k==='coarse'||(k==='any'&&Math.random()<.55);fresh(c?genCoarse():genFine())}
+$('newBtn').onclick=newSoil;$('ownBtn').onclick=freeStart;$('restartBtn').onclick=()=>S.free?freeStart():fresh(S.soil);
+window.__t={get S(){return S},N,fresh,freeStart,genCoarse,genFine,check,advance,render,soilName};
+newSoil();
+}
+</script>
+</body>
+</html>
